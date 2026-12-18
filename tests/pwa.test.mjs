@@ -146,3 +146,15 @@ test('servidor local e Firebase servem o manifest e nao deixam o sw ficar preso 
     assert.equal(i.headers.get('content-type'), 'image/png');
   } finally { server.close(); }
 });
+
+test('no celular o botao de instalar nao fica escondido pelo CSS', () => {
+  const css = readFileSync('site/css/style.css', 'utf8');
+  assert.doesNotMatch(css, /[,\s]\.spacer\s*\{\s*display:\s*none/, '.spacer escondido no mobile esconde o botao Instalar');
+  assert.match(css, /@media\s*\(max-width:\s*600px\)[\s\S]*\.spacer\s*\{[^}]*width:\s*auto/);
+});
+
+test('cabecalho no celular nao estoura: busca pode encolher e o botao nao quebra', () => {
+  const css = readFileSync('site/css/style.css', 'utf8');
+  assert.match(css, /#search-form\s*\{[^}]*min-width:\s*0/);
+  assert.match(css, /\.install\s*\{[^}]*flex:\s*none/);
+});

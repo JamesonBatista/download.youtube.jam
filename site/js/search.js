@@ -1,5 +1,5 @@
 import { YT_FALLBACK_URL } from './config.js';
-import { formatDuration, formatViews } from './format.js';
+import { formatDuration, formatViews, normalizeViews } from './format.js';
 
 const ENDPOINT = 'https://www.googleapis.com/youtube/v3/search';
 
@@ -29,14 +29,16 @@ export function parseResults(json) {
 
 const QUOTA_REASONS = ['quotaExceeded', 'dailyLimitExceeded', 'rateLimitExceeded'];
 
+// Cota diaria esgotada. Resposta real da API: HTTP 429 + rateLimitExceeded (versoes antigas usavam 403 + quotaExceeded).
 export function isQuotaError(status, json) {
+  if (status === 429) return true;
   return status === 403 && (json?.error?.errors ?? []).some((e) => QUOTA_REASONS.includes(e.reason));
 }
 
 async function fallbackSearch(q, fetchImpl, fallbackUrl) {
   const res = await fetchImpl(`${fallbackUrl}?${new URLSearchParams({ q })}`);
   if (!res.ok) throw new Error(`Busca de reserva ${res.status}`);
-  return (await res.json()).items ?? [];
+  return ((await res.json()).items ?? []).map((v) => ({ ...v, views: normalizeViews(v.views) }));
 }
 
 // Cache de buscas (24h por padrao) para poupar a cota diaria. `storage` = localStorage ou similar.

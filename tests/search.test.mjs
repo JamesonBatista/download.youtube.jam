@@ -51,11 +51,11 @@ test('searchVideos lanca erro com a mensagem da API', async () => {
   await assert.rejects(() => searchVideos('x', { key: 'K', fetchImpl }), /403.*cota/);
 });
 
-test('CHAMADA REAL: a chave busca videos de verdade no YouTube', async () => {
+test('CHAMADA REAL: busca videos de verdade (pela API ou, se a cota acabou, pela reserva)', async () => {
   const r = await searchVideos('musica', {
     key: YT_API_KEY, maxResults: 3,
     // a chave e restrita por dominio: simula o site publicado
-    fetchImpl: (url) => fetch(url, { headers: { Referer: 'https://yout-download-jam.web.app/' } }),
+    fetchImpl: (url) => fetch(url, { headers: { Referer: 'https://yout-download-jam.web.app/', Origin: 'https://yout-download-jam.web.app' } }),
   });
   assert.ok(r.length > 0, 'a API deve devolver videos');
   assert.match(r[0].id, /^[\w-]{11}$/);

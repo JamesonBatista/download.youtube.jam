@@ -52,6 +52,25 @@ test('isQuotaError reconhece cota esgotada da API', () => {
   assert.equal(isQuotaError(200, {}), false);
 });
 
+// Resposta REAL da API quando a cota diaria acaba (observada em 2026-12-18): HTTP 429 + rateLimitExceeded.
+const realQuota429 = { error: { code: 429, message: "Quota exceeded for quota metric 'Search Queries' and limit 'Search Queries per day' of service 'youtube.googleapis.com'", errors: [{ reason: 'rateLimitExceeded', domain: 'usageLimits' }] } };
+
+test('isQuotaError reconhece a resposta real de cota esgotada (429 rateLimitExceeded)', () => {
+  assert.equal(isQuotaError(429, realQuota429), true);
+  assert.equal(isQuotaError(429, {}), true);
+  assert.equal(isQuotaError(400, realQuota429), false);
+  assert.equal(isQuotaError(403, { error: { message: 'referer blocked', errors: [{ reason: 'forbidden' }] } }), false);
+});
+
+test('searchVideos: resposta real 429 da cota cai no fallback', async () => {
+  const calls = [];
+  const fetchImpl = async (url) => { calls.push(url);
+    return url.includes('googleapis.com') ? { ok: false, status: 429, json: async () => realQuota429 } : { ok: true, json: async () => ({ items: parseInnertube(SAMPLE) }) }; };
+  const r = await searchVideos('rock', { key: 'K', fetchImpl, fallbackUrl: 'https://fn.example/ytSearch' });
+  assert.equal(r.length, 2);
+  assert.equal(calls.length, 2);
+});
+
 const quotaRes = { ok: false, status: 403, json: async () => ({ error: { message: 'cota', errors: [{ reason: 'quotaExceeded' }] } }) };
 
 test('searchVideos: cota esgotada cai no fallback sem erro para o usuario', async () => {

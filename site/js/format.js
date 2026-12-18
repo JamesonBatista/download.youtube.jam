@@ -29,3 +29,9 @@ export function formatViews(value) {
   }
   return `${Math.floor(n)} visualizações`;
 }
+
+// Texto de visualizacoes da busca de reserva ("260.475.996 visualizações") -> mesmo formato da API ("260 mi de visualizações").
+export function normalizeViews(text) {
+  const m = /^(\d{1,3}(?:\.\d{3})*)\s+visualiza/i.exec(text ?? '');
+  return m ? formatViews(Number(m[1].replace(/\./g, ''))) : (text ?? '');
+}

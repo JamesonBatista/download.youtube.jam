@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-const { formatDuration, formatViews } = await import('../site/js/format.js');
+const { formatDuration, formatViews, normalizeViews } = await import('../site/js/format.js');
 const { renderCard } = await import('../site/js/ui.js');
 const { renderWatch, renderRelated } = await import('../site/js/player.js');
 const { searchVideos, getVideoInfo } = await import('../site/js/search.js');
@@ -106,4 +106,25 @@ test('getVideoInfo (link direto do player) traz tambem duracao, visualizacoes e 
     contentDetails: { duration: 'PT3M45S' }, statistics: { viewCount: '1250000' } }] }) });
   assert.deepEqual(await getVideoInfo('FF6mFTPlKHE', { key: 'K', fetchImpl: ok }), {
     id: 'FF6mFTPlKHE', title: 'A & B', channel: 'C', publishedAt: '2024-01-02T00:00:00Z', duration: '3:45', views: '1,2 mi de visualizações' });
+});
+
+test('normalizeViews padroniza o texto da busca de reserva igual ao da API', () => {
+  assert.equal(normalizeViews('260.475.996 visualizações'), '260 mi de visualizações');
+  assert.equal(normalizeViews('3.259.381.385 visualizações'), '3,2 bi de visualizações');
+  assert.equal(normalizeViews('12.500 visualizações'), '12 mil visualizações');
+  assert.equal(normalizeViews('950 visualizações'), '950 visualizações');
+  assert.equal(normalizeViews('1 visualização'), '1 visualização');
+  assert.equal(normalizeViews('69 mil visualizações'), '69 mil visualizações');
+  assert.equal(normalizeViews('Sem visualizações'), 'Sem visualizações');
+  assert.equal(normalizeViews(''), '');
+  assert.equal(normalizeViews(undefined), '');
+});
+
+test('searchVideos: a reserva devolve visualizacoes no mesmo formato da API', async () => {
+  const quota = { ok: false, status: 429, json: async () => ({ error: { errors: [{ reason: 'rateLimitExceeded' }] } }) };
+  const fetchImpl = async (u) => u.includes('googleapis.com') ? quota
+    : { ok: true, json: async () => ({ items: [{ id: 'abcdefghijk', title: 'T', channel: 'C', thumb: '', publishedAt: '', duration: '3:57', views: '260.475.996 visualizações' }] }) };
+  const r = await searchVideos('x', { key: 'K', fetchImpl, fallbackUrl: 'https://fn.example' });
+  assert.equal(r[0].views, '260 mi de visualizações');
+  assert.equal(r[0].duration, '3:57');
 });
