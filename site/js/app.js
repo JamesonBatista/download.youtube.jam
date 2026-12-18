@@ -115,3 +115,19 @@ document.addEventListener('video:download', (e) => {
   const target = buildDownloadTarget({ id: e.detail.id, list: watchList });
   if (target) window.open(target.url, '_blank', 'noopener,noreferrer');
 });
+
+// ---- App instalavel (PWA) ----
+let installEvent = null;
+window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvent = e; $('install-btn').hidden = false; });
+$('install-btn').addEventListener('click', async () => {
+  if (!installEvent) return;
+  installEvent.prompt();
+  await installEvent.userChoice;
+  installEvent = null;
+  $('install-btn').hidden = true;
+});
+window.addEventListener('appinstalled', () => { installEvent = null; $('install-btn').hidden = true; });
+
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  navigator.serviceWorker.register('sw.js').catch(() => { /* sem service worker o app segue funcionando */ });
+}

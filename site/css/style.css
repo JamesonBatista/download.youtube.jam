@@ -11,7 +11,7 @@ header{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:16px
 #search-form input:focus{border-color:#3ea6ff}
 #search-form button{display:flex;align-items:center;justify-content:center;padding:0 22px;color:var(--txt);background:var(--bg3);border:1px solid var(--line);border-left:0;border-radius:0 20px 20px 0;cursor:pointer;font-size:16px}
 #search-form button:hover{background:#3f3f3f}
-.spacer{width:110px}
+.spacer{width:110px;display:flex;justify-content:flex-end}
 
 .layout{display:flex}
 aside{width:200px;flex:none;padding:12px;position:sticky;top:57px;align-self:flex-start}
@@ -84,3 +84,7 @@ h2.heading{font-size:16px;margin:8px 0 16px;color:var(--mut);font-weight:500}
 .wmeta{margin:4px 0 0;color:var(--mut);font-size:13px}
 .rel .rt{position:relative}
 .rel .dur{font-size:11px}
+
+.install{padding:7px 12px;border:1px solid var(--line);border-radius:18px;background:var(--bg3);color:var(--txt);font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}
+.install:hover{background:#3f3f3f}
+.install[hidden]{display:none}
