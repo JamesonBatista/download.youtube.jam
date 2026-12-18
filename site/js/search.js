@@ -80,7 +80,15 @@ async function addDetails(results, { key, fetchImpl }) {
   } catch { return results; }
 }
 
-async function doSearch(q, { key, maxResults, fetchImpl = fetch, fallbackUrl = YT_FALLBACK_URL } = {}) {
+// preferReserve: tela inicial e categorias usam a busca gratuita (worker) primeiro e so completam
+// duracao/visualizacoes na API (1 unidade); a busca da API (100 unidades) fica para o texto digitado.
+async function doSearch(q, { key, maxResults, fetchImpl = fetch, fallbackUrl = YT_FALLBACK_URL, preferReserve = false } = {}) {
+  if (preferReserve && fallbackUrl) {
+    try {
+      const reserve = await fallbackSearch(q, fetchImpl, fallbackUrl);
+      if (reserve.length) return addDetails(reserve, { key, fetchImpl });
+    } catch { /* reserva fora do ar: segue para a API */ }
+  }
   const res = await fetchImpl(buildSearchUrl(q, key, { maxResults }));
   const json = await res.json();
   if (res.ok) return addDetails(parseResults(json), { key, fetchImpl });

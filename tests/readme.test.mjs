@@ -46,3 +46,10 @@ test('README cita os arquivos importantes que realmente existem', () => {
     assert.ok(existsSync(f), `arquivo citado nao existe: ${f}`);
   }
 });
+
+test('README mostra a tela do yout.com (passo de download) com legenda explicando o que fazer ali', () => {
+  assert.match(md, /!\[[^\]]*yout\.com[^\]]*\]\(docs\/images\/yout-download\.png\)/i);
+  assert.match(md, /Format Shift/);
+  assert.ok(md.indexOf('yout-download.png') > md.indexOf('## Como funciona'));
+  assert.ok(md.indexOf('yout-download.png') < md.indexOf('## Recursos'), 'a imagem fica na secao Como funciona');
+});

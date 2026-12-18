@@ -158,3 +158,16 @@ test('cabecalho no celular nao estoura: busca pode encolher e o botao nao quebra
   assert.match(css, /#search-form\s*\{[^}]*min-width:\s*0/);
   assert.match(css, /\.install\s*\{[^}]*flex:\s*none/);
 });
+
+test('todo modulo importado pelo app esta no cache offline do service worker', async () => {
+  const { readdirSync } = await import('node:fs');
+  const sw = readFileSync('site/sw.js', 'utf8');
+  const shell = [...sw.slice(sw.indexOf('const SHELL'), sw.indexOf('];')).matchAll(/'([^']+)'/g)].map((m) => m[1]);
+  const files = readdirSync('site/js').filter((f) => f.endsWith('.js'));
+  for (const f of files) assert.ok(shell.includes(`js/${f}`), `js/${f} falta no SHELL do sw.js (o app quebraria offline)`);
+  for (const f of files) {
+    for (const m of readFileSync(`site/js/${f}`, 'utf8').matchAll(/from '\.\/([\w-]+\.js)'/g)) {
+      assert.ok(shell.includes(`js/${m[1]}`), `${f} importa ${m[1]}, que nao esta no SHELL`);
+    }
+  }
+});

@@ -3,6 +3,7 @@ import { searchVideos, createCache, getVideoInfo } from './search.js';
 import { renderGrid, renderMessage, renderSkeleton } from './ui.js';
 import { renderWatch, renderRelated, parseHash } from './player.js';
 import { buildDownloadTarget } from './download.js';
+import { initFirebase } from './firebase.js';
 
 const CHIPS = [
   ['Tudo', 'músicas e vídeos populares'], ['Música', 'músicas mais ouvidas'], ['Jogos', 'jogos gameplay'],
@@ -21,12 +22,12 @@ let current = 0; // descarta respostas antigas se o usuario buscar de novo
 
 function remember(list) { list.forEach((v) => known.set(v.id, v)); }
 
-async function run(query, label) {
+async function run(query, label, { preferReserve = false } = {}) {
   const my = ++current;
   $('heading').textContent = label ?? (query ? `Resultados para "${query}"` : '');
   grid.innerHTML = renderSkeleton(12);
   try {
-    const results = await searchVideos(query, { key: YT_API_KEY, cache });
+    const results = await searchVideos(query, { key: YT_API_KEY, cache, preferReserve });
     if (my !== current) return;
     lastResults = results;
     remember(results);
@@ -47,7 +48,7 @@ function go(query, { chip, label } = {}) {
   $('q').value = chip === undefined ? query : '';
   mark($('chips'), 'button', (b) => b.dataset.q === chip);
   mark($('side'), 'a', (a) => a.dataset.q === (chip ?? '__'));
-  run(query, label);
+  run(query, label, { preferReserve: chip !== undefined });
 }
 
 function showHome() {
@@ -75,7 +76,7 @@ async function showWatch({ id, list }) {
   if (info?.title) document.title = `${info.title} - YT Download JAM`;
   if (!lastResults.length && info?.title) {
     try {
-      const rel = await searchVideos(info.title, { key: YT_API_KEY, cache });
+      const rel = await searchVideos(info.title, { key: YT_API_KEY, cache, preferReserve: true });
       if (my !== current) return;
       lastResults = rel; remember(rel);
       $('related').innerHTML = renderRelated(rel, id);
@@ -131,3 +132,6 @@ window.addEventListener('appinstalled', () => { installEvent = null; $('install-
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
   navigator.serviceWorker.register('sw.js').catch(() => { /* sem service worker o app segue funcionando */ });
 }
+
+// Firebase (sem login): carrega depois da tela inicial, sem bloquear nada.
+initFirebase();

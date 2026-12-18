@@ -18,6 +18,10 @@ App web instalável (PWA) com a cara do YouTube: **pesquise, assista e baixe** v
 
    O app não converte nem hospeda arquivos: quem converte e entrega o download é o yout.com.
 
+   ![Página do yout.com aberta pelo botão Download, já no vídeo escolhido, com formato (MP3, MP4, WAV), qualidade e o botão Format Shift](docs/images/yout-download.png)
+
+   Na página do yout.com, escolha o **formato** e a **qualidade** e clique em **Format Shift** para baixar. O serviço é de terceiros: a qualidade mais alta e algumas opções (como baixar a playlist inteira) são de plano pago, e a página pode mostrar anúncios.
+
 ![Resultados de uma busca](docs/images/busca-desktop.png)
 
 ### No celular
