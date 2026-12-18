@@ -58,3 +58,17 @@ test('cache: expira apos o TTL e nao guarda erros', async () => {
   await assert.rejects(() => searchVideos('y', { key: 'K', fetchImpl: bad, cache: c2, fallbackUrl: '' }));
   assert.equal(c2.get('y'), null);
 });
+
+test('config aponta a busca de reserva para o worker publicado', async () => {
+  const { YT_FALLBACK_URL } = await import('../site/js/config.js');
+  assert.equal(YT_FALLBACK_URL, 'https://yt-search.batistadado.workers.dev');
+});
+
+test('CHAMADA REAL: worker publicado devolve videos para o dominio do app', async () => {
+  const { YT_FALLBACK_URL } = await import('../site/js/config.js');
+  const res = await fetch(`${YT_FALLBACK_URL}/?q=musica`, { headers: { Origin: 'https://yout-download-jam.web.app' } });
+  assert.equal(res.status, 200);
+  const { items } = await res.json();
+  assert.ok(items.length > 0);
+  assert.match(items[0].id, /^[\w-]{11}$/);
+});
