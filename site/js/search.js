@@ -70,3 +70,14 @@ async function doSearch(q, { key, maxResults, fetchImpl = fetch, fallbackUrl = Y
   if (isQuotaError(res.status, json) && fallbackUrl) return fallbackSearch(q, fetchImpl, fallbackUrl);
   throw new Error(`YouTube API ${res.status}: ${json?.error?.message ?? 'erro desconhecido'}`);
 }
+
+// Titulo e canal de um video (1 unidade de cota). Usado ao abrir um link direto do player.
+export async function getVideoInfo(id, { key, fetchImpl = fetch } = {}) {
+  if (!/^[\w-]{11}$/.test(id ?? '')) return null;
+  try {
+    const res = await fetchImpl(`https://www.googleapis.com/youtube/v3/videos?${new URLSearchParams({ part: 'snippet', id, key })}`);
+    if (!res.ok) return null;
+    const sn = (await res.json())?.items?.[0]?.snippet;
+    return sn ? { id, title: decode(sn.title), channel: decode(sn.channelTitle) } : null;
+  } catch { return null; }
+}

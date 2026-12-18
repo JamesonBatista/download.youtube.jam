@@ -1,3 +1,5 @@
+import { ICONS } from './icons.js';
+
 const ID_RE = /^[\w-]{11}$/;
 const IMG_HOST_RE = /^https:\/\/([a-z0-9-]+\.)?(ytimg\.com|ggpht\.com)\//i;
 
@@ -32,12 +34,12 @@ export function renderCard(v) {
   const img = thumb ? `<img src="${escapeHtml(thumb)}" alt="" loading="lazy">` : '';
   const meta = formatPublished(v.publishedAt);
   return `<article class="card">
-  <a class="thumb" href="#v=${id}" data-action="watch" data-id="${id}" aria-label="Assistir: ${escapeHtml(v.title)}">${img}<span class="play">▶</span></a>
+  <a class="thumb" href="#v=${id}" data-action="watch" data-id="${id}" aria-label="Assistir: ${escapeHtml(v.title)}">${img}<span class="play">${ICONS.play}</span></a>
   <div class="info">
     <h3 class="title" data-action="watch" data-id="${id}">${escapeHtml(v.title)}</h3>
     <p class="channel">${escapeHtml(v.channel)}</p>
     ${meta ? `<p class="meta">${escapeHtml(meta)}</p>` : ''}
-    <button type="button" class="dl" data-action="download" data-id="${id}">⬇ Download</button>
+    <button type="button" class="dl" data-action="download" data-id="${id}">${ICONS.download}<span>Download</span></button>
   </div>
 </article>`;
 }

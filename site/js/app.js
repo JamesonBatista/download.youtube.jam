@@ -1,6 +1,7 @@
 import { YT_API_KEY } from './config.js';
-import { searchVideos, createCache } from './search.js';
+import { searchVideos, createCache, getVideoInfo } from './search.js';
 import { renderGrid, renderMessage, renderSkeleton } from './ui.js';
+import { renderWatch, renderRelated, parseHash } from './player.js';
 
 const CHIPS = [
   ['Tudo', 'músicas e vídeos populares'], ['Música', 'músicas mais ouvidas'], ['Jogos', 'jogos gameplay'],
@@ -11,7 +12,12 @@ const CHIPS = [
 const $ = (id) => document.getElementById(id);
 const grid = $('grid');
 const cache = createCache(window.localStorage);
+const known = new Map(); // id -> { id, title, channel, thumb } dos resultados ja vistos
+let lastResults = [];
+let inApp = false; // true depois que o usuario abriu um video a partir do app
 let current = 0; // descarta respostas antigas se o usuario buscar de novo
+
+function remember(list) { list.forEach((v) => known.set(v.id, v)); }
 
 async function run(query, label) {
   const my = ++current;
@@ -20,6 +26,8 @@ async function run(query, label) {
   try {
     const results = await searchVideos(query, { key: YT_API_KEY, cache });
     if (my !== current) return;
+    lastResults = results;
+    remember(results);
     grid.innerHTML = results.length ? renderGrid(results) : renderMessage('empty', 'Nenhum vídeo encontrado.');
   } catch {
     if (my !== current) return;
@@ -32,10 +40,48 @@ function mark(container, sel, pick) {
 }
 
 function go(query, { chip, label } = {}) {
+  if (parseHash(location.hash)) history.replaceState(null, '', location.pathname + location.search);
+  showHome();
   $('q').value = chip === undefined ? query : '';
   mark($('chips'), 'button', (b) => b.dataset.q === chip);
   mark($('side'), 'a', (a) => a.dataset.q === (chip ?? '__'));
   run(query, label);
+}
+
+function showHome() {
+  $('watch-view').hidden = true;
+  $('home-view').hidden = false;
+  $('watch-main').innerHTML = ''; // para o video
+  document.title = 'YT Download JAM';
+}
+
+async function showWatch({ id, list }) {
+  const my = ++current;
+  $('home-view').hidden = true;
+  $('watch-view').hidden = false;
+  window.scrollTo(0, 0);
+  let info = known.get(id);
+  $('watch-main').innerHTML = renderWatch(info ?? { id }, list);
+  $('related').innerHTML = renderRelated(lastResults, id);
+  if (!info) {
+    info = await getVideoInfo(id, { key: YT_API_KEY });
+    if (my !== current) return;
+    if (info) { known.set(id, info); $('watch-main').innerHTML = renderWatch(info, list); }
+  }
+  if (info?.title) document.title = `${info.title} - YT Download JAM`;
+  if (!lastResults.length && info?.title) {
+    try {
+      const rel = await searchVideos(info.title, { key: YT_API_KEY, cache });
+      if (my !== current) return;
+      lastResults = rel; remember(rel);
+      $('related').innerHTML = renderRelated(rel, id);
+    } catch { /* relacionados sao opcionais */ }
+  }
+}
+
+function route() {
+  const w = parseHash(location.hash);
+  if (w) showWatch(w); else { ++current; showHome(); if (!lastResults.length) go(CHIPS[0][1], { chip: CHIPS[0][1], label: 'Recomendados' }); }
 }
 
 $('chips').innerHTML = CHIPS.map(([t, q], i) => `<button type="button" data-q="${q}"${i === 0 ? ' class="on"' : ''}>${t}</button>`).join('');
@@ -44,12 +90,18 @@ $('side').addEventListener('click', (e) => { const a = e.target.closest('a'); if
 $('search-form').addEventListener('submit', (e) => { e.preventDefault(); const q = $('q').value.trim(); if (q) go(q); });
 $('logo').addEventListener('click', (e) => { e.preventDefault(); go(CHIPS[0][1], { chip: CHIPS[0][1], label: 'Recomendados' }); });
 
-// Ganchos para as proximas etapas (Download = etapa 6, Player = etapa 6.1)
-grid.addEventListener('click', (e) => {
+// Cartoes: assistir muda o hash (#v=ID); download emite evento para a Etapa 6.
+function onAction(e) {
   const el = e.target.closest('[data-action]');
   if (!el) return;
-  if (el.dataset.action === 'watch') e.preventDefault();
-  document.dispatchEvent(new CustomEvent(`video:${el.dataset.action}`, { detail: { id: el.dataset.id } }));
-});
+  const { action, id } = el.dataset;
+  if (action === 'watch') { e.preventDefault(); inApp = true; location.hash = `#v=${id}`; }
+  else if (action === 'back') { e.preventDefault(); if (inApp) history.back(); else { history.replaceState(null, '', location.pathname + location.search); route(); } }
+  else document.dispatchEvent(new CustomEvent(`video:${action}`, { detail: { id } }));
+}
+grid.addEventListener('click', onAction);
+$('watch-view').addEventListener('click', onAction);
 
-go(CHIPS[0][1], { chip: CHIPS[0][1], label: 'Recomendados' });
+window.addEventListener('hashchange', route);
+if (parseHash(location.hash)) showWatch(parseHash(location.hash));
+else go(CHIPS[0][1], { chip: CHIPS[0][1], label: 'Recomendados' });
