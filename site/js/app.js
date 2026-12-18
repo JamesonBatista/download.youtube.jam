@@ -2,7 +2,7 @@ import { YT_API_KEY } from './config.js';
 import { searchVideos, createCache, getVideoInfo } from './search.js';
 import { renderGrid, renderMessage, renderSkeleton } from './ui.js';
 import { renderWatch, renderRelated, parseHash } from './player.js';
-import { renderDialog, buildDownloadTarget, buildCommand, normalizeChoice, loadPrefs, savePrefs } from './download.js';
+import { buildDownloadTarget } from './download.js';
 
 const CHIPS = [
   ['Tudo', 'músicas e vídeos populares'], ['Música', 'músicas mais ouvidas'], ['Jogos', 'jogos gameplay'],
@@ -110,67 +110,8 @@ window.addEventListener('hashchange', route);
 if (parseHash(location.hash)) showWatch(parseHash(location.hash));
 else go(CHIPS[0][1], { chip: CHIPS[0][1], label: 'Recomendados' });
 
-// ---- Popup de Download (Etapa 6) ----
-const dialogRoot = $('dialog-root');
-let dl = null; // { id, choice, opener }
-
-function drawDialog() {
-  const v = known.get(dl.id) ?? { id: dl.id, title: '' };
-  dialogRoot.innerHTML = renderDialog(v, dl.choice);
-}
-
-function openDialog(id, opener) {
-  dl = { id, choice: loadPrefs(window.localStorage), opener };
-  drawDialog();
-  dialogRoot.querySelector('[data-action="confirm-download"]')?.focus();
-}
-
-function closeDialog() {
-  if (!dl) return;
-  dialogRoot.innerHTML = '';
-  dl.opener?.focus?.();
-  dl = null;
-}
-
-document.addEventListener('video:download', (e) => openDialog(e.detail.id, document.activeElement));
-
-dialogRoot.addEventListener('click', (e) => {
-  const el = e.target.closest('[data-action]');
-  if (!el || !dl) return;
-  if (el.dataset.action === 'close-dialog') {
-    if (el.classList.contains('modal-backdrop') && e.target !== el) return; // clique dentro do popup
-    closeDialog();
-  } else if (el.dataset.action === 'copy-command') {
-    copyText(buildCommand({ id: dl.id }, dl.choice)).then((ok) => {
-      savePrefs(window.localStorage, dl.choice);
-      const label = el.querySelector('span');
-      if (label) label.textContent = ok ? 'Copiado!' : 'Selecione e copie (Ctrl+C)';
-    });
-  } else if (el.dataset.action === 'open-yout') {
-    const target = buildDownloadTarget({ id: dl.id, list: watchList });
-    savePrefs(window.localStorage, dl.choice);
-    if (target) window.open(target.url, '_blank', 'noopener,noreferrer');
-    closeDialog();
-  }
+// ---- Download: abre o yout.com no video certo (com a playlist, se estiver no player) ----
+document.addEventListener('video:download', (e) => {
+  const target = buildDownloadTarget({ id: e.detail.id, list: watchList });
+  if (target) window.open(target.url, '_blank', 'noopener,noreferrer');
 });
-
-async function copyText(text) {
-  try { await navigator.clipboard.writeText(text); return true; } catch { /* sem permissao: tenta o metodo antigo */ }
-  const code = document.getElementById('dl-cmd');
-  if (!code) return false;
-  const r = document.createRange(); r.selectNodeContents(code);
-  const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r);
-  try { return document.execCommand('copy'); } catch { return false; }
-}
-
-dialogRoot.addEventListener('change', (e) => {
-  if (!dl) return;
-  const t = e.target;
-  if (t.name === 'format') dl.choice = normalizeChoice({ format: t.value });
-  else if (t.name === 'quality') dl.choice = normalizeChoice({ ...dl.choice, quality: t.value });
-  else return;
-  drawDialog();
-  dialogRoot.querySelector(t.name === 'format' ? `input[value="${dl.choice.format}"]` : '#dl-quality')?.focus();
-});
-
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeDialog(); });

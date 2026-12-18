@@ -34,7 +34,7 @@ export function renderWatch(v, list) {
   <h1 class="wtitle">${escapeHtml(v.title || '')}</h1>
   <p class="wchannel">${escapeHtml(v.channel || '')}</p>
   <div class="wactions">
-    <button type="button" class="dl" data-action="download" data-id="${id}">${ICONS.download}<span>Download</span></button>
+    <button type="button" class="dl" data-action="download" data-id="${id}" title="Abrir no yout.com para baixar">${ICONS.download}<span>Download</span></button>
     <a class="ext" href="${escapeHtml(watchUrl(id))}" target="_blank" rel="noopener noreferrer">${ICONS.external}<span>Assistir no YouTube</span></a>
   </div>
 </div>`;

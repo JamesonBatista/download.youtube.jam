@@ -39,7 +39,7 @@ export function renderCard(v) {
     <h3 class="title" data-action="watch" data-id="${id}">${escapeHtml(v.title)}</h3>
     <p class="channel">${escapeHtml(v.channel)}</p>
     ${meta ? `<p class="meta">${escapeHtml(meta)}</p>` : ''}
-    <button type="button" class="dl" data-action="download" data-id="${id}">${ICONS.download}<span>Download</span></button>
+    <button type="button" class="dl" data-action="download" data-id="${id}" title="Abrir no yout.com para baixar">${ICONS.download}<span>Download</span></button>
   </div>
 </article>`;
 }
