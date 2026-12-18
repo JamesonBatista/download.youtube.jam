@@ -25,6 +25,17 @@ export function buildDownloadTarget(video) {
   return url ? { url } : null;
 }
 
+// Comando do yt-dlp (programa gratuito que o usuario roda no proprio computador).
+export function buildCommand(video, choice) {
+  if (!video || !/^[\w-]{11}$/.test(video.id ?? '')) return '';
+  const { format, quality } = normalizeChoice(choice);
+  const url = `https://www.youtube.com/watch?v=${video.id}`;
+  const out = '-o "%(title)s.%(ext)s"';
+  if (format === 'mp4') return `yt-dlp -f "bv*[height<=${quality}]+ba/b[height<=${quality}]" --merge-output-format mp4 ${out} "${url}"`;
+  if (format === 'wav') return `yt-dlp -x --audio-format wav ${out} "${url}"`;
+  return `yt-dlp -x --audio-format mp3 --audio-quality ${quality}K ${out} "${url}"`;
+}
+
 const KEY = 'yt-download-prefs';
 
 export function loadPrefs(storage) {
@@ -44,7 +55,6 @@ export function renderDialog(video, choice) {
     ? `<label class="field" for="dl-quality">Qualidade</label>
     <select id="dl-quality" name="quality">${f.qualities.map((q) => `<option value="${q}"${q === c.quality ? ' selected' : ''}>${q}${f.unit}</option>`).join('')}</select>`
     : '<p class="field-note">WAV mantém a qualidade original, sem opções.</p>';
-  const pick = f.qualities.length ? `${f.label} • ${c.quality}${f.unit}` : f.label;
   return `<div class="modal-backdrop" data-action="close-dialog">
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="dl-title" data-id="${video.id}">
     <h2 id="dl-title">Baixar vídeo</h2>
@@ -52,11 +62,19 @@ export function renderDialog(video, choice) {
     <div class="field">Formato</div>
     <div class="opts">${formats}</div>
     ${quality}
-    <p class="modal-note">${ICONS.external.replace('class="ico"', 'class="ico sm"')}<span>Você será levado ao <strong>yout.com</strong>. Lá, marque <strong>${escapeHtml(pick)}</strong> e converta. O yout.com não aceita escolher formato pelo link.</span></p>
+    <div class="field">Comando para colar no Prompt de Comando</div>
+    <div class="cmd"><code id="dl-cmd">${escapeHtml(buildCommand(video, c))}</code></div>
+    <details class="install">
+      <summary>Ainda não tem o yt-dlp?</summary>
+      <p>Abra o Prompt de Comando e rode, um de cada vez:</p>
+      <code>winget install yt-dlp.yt-dlp</code>
+      <code>winget install Gyan.FFmpeg</code>
+      <p>Feche e abra o Prompt depois. O ffmpeg é necessário para MP3, WAV e para juntar vídeo e áudio no MP4. Vá até a pasta onde quer salvar o arquivo e cole o comando.</p>
+    </details>
     <div class="modal-actions">
       <button type="button" class="btn-sec" data-action="close-dialog">Cancelar</button>
-      <button type="button" class="dl" data-action="confirm-download" data-id="${video.id}">${ICONS.download}<span>Ir para o download</span></button>
+      <button type="button" class="btn-sec" data-action="open-yout" data-id="${video.id}">${ICONS.external}<span>Abrir no yout.com</span></button>
+      <button type="button" class="dl" data-action="copy-command" data-id="${video.id}">${ICONS.copy}<span>Copiar comando</span></button>
     </div>
-  </div>
 </div>`;
 }

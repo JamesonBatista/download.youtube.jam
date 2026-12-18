@@ -99,3 +99,12 @@ h2.heading{font-size:16px;margin:8px 0 16px;color:var(--mut);font-weight:500}
 .modal-actions .dl{margin-top:0}
 .btn-sec{padding:8px 16px;border:0;border-radius:18px;background:var(--bg3);color:var(--txt);font-weight:600;cursor:pointer}
 .btn-sec:hover{background:#3f3f3f}
+
+.cmd{padding:10px 12px;border-radius:10px;background:#121212;border:1px solid var(--line)}
+.cmd code,.install code{display:block;font-family:Consolas,'Courier New',monospace;font-size:12.5px;line-height:1.45;color:#9cdcfe;word-break:break-all;user-select:all}
+.install{margin-top:12px;font-size:12.5px;color:#ccc}
+.install summary{cursor:pointer;color:#3ea6ff}
+.install p{margin:8px 0;line-height:1.4}
+.install code{margin:4px 0;padding:6px 10px;border-radius:8px;background:#121212}
+.modal-actions{flex-wrap:wrap}
+.btn-sec{display:inline-flex;align-items:center;gap:6px}

@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-const { FORMATS, qualitiesFor, defaultQuality, normalizeChoice, buildDownloadTarget, renderDialog, loadPrefs, savePrefs } =
+const { FORMATS, qualitiesFor, defaultQuality, normalizeChoice, buildDownloadTarget, buildCommand, renderDialog, loadPrefs, savePrefs } =
   await import('../site/js/download.js');
 
 const V = { id: 'FF6mFTPlKHE', title: 'Musica <b>x</b> & "y"', channel: 'Canal' };
@@ -38,7 +38,24 @@ test('buildDownloadTarget gera o link do yout.com no formato definido no cronogr
   assert.equal(buildDownloadTarget(null), null);
 });
 
-test('renderDialog: acessivel, titulo escapado, formatos, qualidade e lembrete do yout.com', () => {
+test('buildCommand gera o comando do yt-dlp para cada formato e qualidade', () => {
+  const U = 'https://www.youtube.com/watch?v=FF6mFTPlKHE';
+  assert.equal(buildCommand(V, { format: 'mp3', quality: '192' }),
+    `yt-dlp -x --audio-format mp3 --audio-quality 192K -o "%(title)s.%(ext)s" "${U}"`);
+  assert.equal(buildCommand(V, { format: 'mp4', quality: '1080' }),
+    `yt-dlp -f "bv*[height<=1080]+ba/b[height<=1080]" --merge-output-format mp4 -o "%(title)s.%(ext)s" "${U}"`);
+  assert.equal(buildCommand(V, { format: 'wav' }),
+    `yt-dlp -x --audio-format wav -o "%(title)s.%(ext)s" "${U}"`);
+  assert.equal(buildCommand(V, undefined), `yt-dlp -x --audio-format mp3 --audio-quality 128K -o "%(title)s.%(ext)s" "${U}"`);
+});
+
+test('buildCommand recusa id invalido (nada de injecao no terminal)', () => {
+  assert.equal(buildCommand({ id: 'x"; rm -rf /' }, {}), '');
+  assert.equal(buildCommand({ id: 'curto' }, {}), '');
+  assert.equal(buildCommand(null, {}), '');
+});
+
+test('renderDialog: acessivel, titulo escapado, formatos, comando e botoes', () => {
   const h = renderDialog(V, { format: 'mp4', quality: '1080' });
   assert.match(h, /role="dialog"/);
   assert.match(h, /aria-modal="true"/);
@@ -47,10 +64,12 @@ test('renderDialog: acessivel, titulo escapado, formatos, qualidade e lembrete d
   for (const f of ['mp3', 'mp4', 'wav']) assert.match(h, new RegExp(`name="format"[^>]*value="${f}"`));
   assert.match(h, /value="mp4"[^>]*checked/);
   assert.match(h, /<option value="1080" selected>/);
-  assert.match(h, /data-action="confirm-download"/);
+  assert.match(h, /<code[^>]*id="dl-cmd"[^>]*>yt-dlp -f &quot;bv\*\[height&lt;=1080\]/);
+  assert.match(h, /data-action="copy-command"/);
+  assert.match(h, /data-action="open-yout"[^>]*data-id="FF6mFTPlKHE"/);
   assert.match(h, /data-action="close-dialog"/);
-  assert.match(h, /yout\.com/);
-  assert.match(h, /MP4/);
+  assert.match(h, /winget install yt-dlp\.yt-dlp/);
+  assert.match(h, /winget install Gyan\.FFmpeg/);
 });
 
 test('renderDialog: WAV nao tem seletor de qualidade; id invalido nao renderiza', () => {
