@@ -40,3 +40,21 @@ jobs:
           path: site
       - id: deployment
         uses: actions/deploy-pages@v4
+
+  deploy-firebase:
+    if: github.ref == 'refs/heads/main'
+    needs: test
+    runs-on: ubuntu-latest
+    env:
+      FB_SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Aviso se o secret nao existir
+        if: env.FB_SA == ''
+        run: echo "::warning::Secret FIREBASE_SERVICE_ACCOUNT ausente; deploy no Firebase Hosting ignorado."
+      - uses: FirebaseExtended/action-hosting-deploy@v0
+        if: env.FB_SA != ''
+        with:
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          projectId: yout-download-jam
+          channelId: live
