@@ -162,3 +162,6 @@ conograma.projeto.md
 # Chaves/credenciais (NUNCA versionar)
 *-firebase-adminsdk-*.json
 serviceAccount*.json
+
+# Cache do wrangler
+.wrangler/
