@@ -39,6 +39,19 @@
   .btns{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
   .btns button{padding:9px 18px;border-radius:18px;border:0;cursor:pointer;font-weight:600}
   .c{background:#3f3f3f;color:#f1f1f1}.ok{background:#f00;color:#fff}
+  .watch{display:none;gap:24px;flex-wrap:wrap}
+  .watch.on{display:flex}
+  .wmain{flex:1;min-width:320px}
+  .player{aspect-ratio:16/9;background:#000;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:64px;color:#fff;position:relative}
+  .player small{position:absolute;bottom:10px;left:14px;font-size:12px;color:#aaa}
+  .wt{font-size:20px;font-weight:700;margin:12px 0 6px}
+  .wr{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .wside{width:380px;max-width:100%}
+  .rel{display:flex;gap:10px;margin-bottom:12px;cursor:pointer}
+  .rel .rt{width:168px;aspect-ratio:16/9;border-radius:8px;flex:none}
+  .rel .t{font-size:14px;font-weight:600;line-height:1.3}
+  .rel .m{font-size:12px;color:#aaa}
+  .back{background:#272727;color:#f1f1f1;border:0;border-radius:18px;padding:8px 14px;cursor:pointer;margin-bottom:12px}
   @media(max-width:700px){aside{display:none}}
 </style>
 </head>
@@ -57,6 +70,15 @@
   <main>
     <h2 id="titulo">Recomendados</h2>
     <div class="grid" id="grid"></div>
+    <div class="watch" id="watch">
+      <div class="wmain">
+        <button class="back" onclick="home()">← Voltar</button>
+        <div class="player">▶<small>Player do YouTube (incorporado) — o vídeo toca aqui</small></div>
+        <div class="wt" id="wt"></div>
+        <div class="wr"><span class="m" id="wm" style="color:#aaa;font-size:14px"></span><button class="dl" style="margin:0" onclick="abrir(atualIdx)">⬇ Download</button></div>
+      </div>
+      <div class="wside"><h2>Relacionados</h2><div id="rel"></div></div>
+    </div>
   </main>
 </div>
 
@@ -96,12 +118,20 @@ function ytUrl(v){return 'https://www.youtube.com/watch?v='+v.id+(v.list?'&list=
 
 function render(lista){
   document.getElementById('grid').innerHTML=lista.map((v,i)=>`
-   <div class="card"><div class="th" style="background:${cores[i%8]}">▶<span class="dur">${v.d}</span></div>
-   <div class="t">${v.t}</div><div class="m">${v.c} • ${v.v}</div>
+   <div class="card"><div class="th" style="background:${cores[i%8]};cursor:pointer" onclick="assistir(${base.indexOf(v)})">▶<span class="dur">${v.d}</span></div>
+   <div class="t" style="cursor:pointer" onclick="assistir(${base.indexOf(v)})">${v.t}</div><div class="m">${v.c} • ${v.v}</div>
    <button class="dl" onclick="abrir(${base.indexOf(v)})">⬇ Download</button></div>`).join('');
 }
-function home(){document.getElementById('titulo').textContent='Recomendados';document.getElementById('q').value='';render(base)}
-function buscar(e){e.preventDefault();const q=document.getElementById('q').value.trim();if(!q)return home();
+let atualIdx=0;
+function assistir(i){atualIdx=i;const v=base[i];
+  document.getElementById('grid').style.display='none';
+  document.getElementById('titulo').textContent='';
+  document.getElementById('watch').classList.add('on');
+  document.getElementById('wt').textContent=v.t;document.getElementById('wm').textContent=v.c+' • '+v.v;
+  document.getElementById('rel').innerHTML=base.map((r,k)=>k===i?'':`<div class="rel" onclick="assistir(${k})"><div class="rt" style="background:${cores[k%8]}"></div><div><div class="t">${r.t}</div><div class="m">${r.c} • ${r.v}</div></div></div>`).join('');
+  window.scrollTo(0,0)}
+function home(){document.getElementById('watch').classList.remove('on');document.getElementById('grid').style.display='';document.getElementById('titulo').textContent='Recomendados';document.getElementById('q').value='';render(base)}
+function buscar(e){e.preventDefault();document.getElementById('watch').classList.remove('on');document.getElementById('grid').style.display='';const q=document.getElementById('q').value.trim();if(!q)return home();
   document.getElementById('titulo').textContent='Resultados para "'+q+'" (simulado)';render(base.slice().reverse())}
 function abrir(i){atual=base[i];document.getElementById('pv').textContent=atual.t;
   document.getElementById('dest').textContent=converter(ytUrl(atual));
