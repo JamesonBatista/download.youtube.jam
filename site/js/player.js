@@ -30,6 +30,7 @@ export function renderWatch(v, list) {
   return `<div class="watch-main">
   <button type="button" class="back" data-action="back">${ICONS.back}<span>Voltar</span></button>
   <div class="player-wrap"><iframe src="${escapeHtml(embedUrl(id, list))}" title="${escapeHtml(v.title || 'Vídeo')}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
+  <p class="player-hint">Se o vídeo não carregou ou o YouTube pediu login, o bloqueio vem da sua rede ou do navegador. Use <strong>Assistir no YouTube</strong> abaixo, ou o botão Download.</p>
   <h1 class="wtitle">${escapeHtml(v.title || '')}</h1>
   <p class="wchannel">${escapeHtml(v.channel || '')}</p>
   <div class="wactions">

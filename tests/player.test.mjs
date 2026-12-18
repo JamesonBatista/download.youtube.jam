@@ -90,3 +90,10 @@ test('index.html tem a tela de assistir', () => {
   assert.match(h, /id="watch-view"/);
   assert.match(h, /id="home-view"/);
 });
+
+test('renderWatch avisa o que fazer se o player nao carregar (ex.: pedido de login do YouTube)', () => {
+  const h = renderWatch(V);
+  assert.match(h, /class="player-hint"[\s\S]*não carregou/i);
+  assert.match(h, /login/i);
+  assert.ok(h.indexOf('player-hint') > h.indexOf('<iframe'), 'aviso fica abaixo do player');
+});
