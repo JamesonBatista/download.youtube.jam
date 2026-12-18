@@ -58,3 +58,23 @@ jobs:
           firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           projectId: yout-download-jam
           channelId: live
+
+  deploy-functions:
+    if: github.ref == 'refs/heads/main'
+    needs: test
+    runs-on: ubuntu-latest
+    # Exige plano Blaze no Firebase; ate ativar, a falha nao derruba o resto.
+    continue-on-error: true
+    env:
+      FB_SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Deploy da funcao de busca de reserva
+        if: env.FB_SA != ''
+        run: |
+          echo "$FB_SA" > "$RUNNER_TEMP/sa.json"
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json"
+          npx -y firebase-tools@latest deploy --only functions --project yout-download-jam --non-interactive

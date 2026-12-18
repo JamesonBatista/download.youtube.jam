@@ -1,0 +1,13 @@
+{"contents":{"twoColumnSearchResultsRenderer":{"primaryContents":{"sectionListRenderer":{"contents":[
+ {"itemSectionRenderer":{"contents":[
+  {"videoRenderer":{"videoId":"fTKqtvXjkvo","title":{"runs":[{"text":"Top Hits & Mais"}]},
+    "ownerText":{"runs":[{"text":"Revive Music"}]},
+    "thumbnail":{"thumbnails":[{"url":"https://i.ytimg.com/vi/fTKqtvXjkvo/hq720.jpg"}]},
+    "lengthText":{"simpleText":"2:29:42"},"viewCountText":{"simpleText":"69 mil visualizações"},
+    "publishedTimeText":{"simpleText":"há 1 ano"}}},
+  {"channelRenderer":{"channelId":"UC1"}},
+  {"videoRenderer":{"videoId":"dQw4w9WgXcQ","title":{"runs":[{"text":"Parte "},{"text":"dois"}]},
+    "ownerText":{"runs":[{"text":"Canal Y"}]},"thumbnail":{"thumbnails":[{"url":"a"},{"url":"b"}]}}}
+ ]}},
+ {"continuationItemRenderer":{}}
+]}}}}}
