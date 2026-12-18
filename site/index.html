@@ -3,11 +3,33 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
 <title>YT Download JAM</title>
-<style>
-  body{margin:0;font-family:Roboto,Arial,sans-serif;background:#0f0f0f;color:#f1f1f1;display:flex;min-height:100vh;align-items:center;justify-content:center}
-  .i{background:#f00;color:#fff;border-radius:6px;padding:2px 8px;font-weight:700}
-</style>
+<link rel="stylesheet" href="css/style.css">
 </head>
-<body><h1><span class="i">▶</span> YT Download JAM</h1></body>
+<body>
+<header>
+  <a class="logo" href="./" id="logo"><span class="i">▶</span><span class="t">YT Download JAM</span></a>
+  <form id="search-form" role="search" autocomplete="off">
+    <input id="q" type="search" placeholder="Pesquisar vídeos do YouTube" aria-label="Pesquisar">
+    <button type="submit" aria-label="Buscar">🔍</button>
+  </form>
+  <div class="spacer"></div>
+</header>
+<div class="layout">
+  <aside id="side">
+    <a class="on" data-q="">Início</a>
+    <a data-q="músicas mais ouvidas">Músicas</a>
+    <a data-q="jogos gameplay">Jogos</a>
+    <a data-q="trailers de filmes">Filmes</a>
+    <a data-q="notícias de hoje">Notícias</a>
+  </aside>
+  <main>
+    <div id="chips"></div>
+    <h2 class="heading" id="heading"></h2>
+    <section id="grid" aria-live="polite"></section>
+  </main>
+</div>
+<script type="module" src="js/app.js"></script>
+</body>
 </html>

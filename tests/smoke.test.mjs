@@ -18,7 +18,12 @@ test('servidor local serve o index com tema preto', async () => {
     assert.match(res.headers.get('content-type'), /text\/html/);
     const html = await res.text();
     assert.match(html, /<title>.*Download.*<\/title>/i);
-    assert.match(html, /#0f0f0f/i);
+    const css = await fetch(`http://127.0.0.1:${port}/css/style.css`);
+    assert.equal(css.status, 200);
+    assert.match(css.headers.get('content-type'), /text\/css/);
+    assert.match(await css.text(), /#0f0f0f/i);
+    const js = await fetch(`http://127.0.0.1:${port}/js/app.js`);
+    assert.match(js.headers.get('content-type'), /javascript/);
     const nf = await fetch(`http://127.0.0.1:${port}/nao-existe`);
     assert.equal(nf.status, 404);
   } finally {
