@@ -2,6 +2,7 @@ import { YT_API_KEY } from './config.js';
 import { searchVideos, createCache, getVideoInfo } from './search.js';
 import { renderGrid, renderMessage, renderSkeleton } from './ui.js';
 import { renderWatch, renderRelated, parseHash } from './player.js';
+import { renderDialog, buildDownloadTarget, normalizeChoice, loadPrefs, savePrefs } from './download.js';
 
 const CHIPS = [
   ['Tudo', 'músicas e vídeos populares'], ['Música', 'músicas mais ouvidas'], ['Jogos', 'jogos gameplay'],
@@ -14,6 +15,7 @@ const grid = $('grid');
 const cache = createCache(window.localStorage);
 const known = new Map(); // id -> { id, title, channel, thumb } dos resultados ja vistos
 let lastResults = [];
+let watchList = null; // playlist do video aberto no player (vai no link do yout.com)
 let inApp = false; // true depois que o usuario abriu um video a partir do app
 let current = 0; // descarta respostas antigas se o usuario buscar de novo
 
@@ -53,10 +55,12 @@ function showHome() {
   $('home-view').hidden = false;
   $('watch-main').innerHTML = ''; // para o video
   document.title = 'YT Download JAM';
+  watchList = null;
 }
 
 async function showWatch({ id, list }) {
   const my = ++current;
+  watchList = list;
   $('home-view').hidden = true;
   $('watch-view').hidden = false;
   window.scrollTo(0, 0);
@@ -105,3 +109,53 @@ $('watch-view').addEventListener('click', onAction);
 window.addEventListener('hashchange', route);
 if (parseHash(location.hash)) showWatch(parseHash(location.hash));
 else go(CHIPS[0][1], { chip: CHIPS[0][1], label: 'Recomendados' });
+
+// ---- Popup de Download (Etapa 6) ----
+const dialogRoot = $('dialog-root');
+let dl = null; // { id, choice, opener }
+
+function drawDialog() {
+  const v = known.get(dl.id) ?? { id: dl.id, title: '' };
+  dialogRoot.innerHTML = renderDialog(v, dl.choice);
+}
+
+function openDialog(id, opener) {
+  dl = { id, choice: loadPrefs(window.localStorage), opener };
+  drawDialog();
+  dialogRoot.querySelector('[data-action="confirm-download"]')?.focus();
+}
+
+function closeDialog() {
+  if (!dl) return;
+  dialogRoot.innerHTML = '';
+  dl.opener?.focus?.();
+  dl = null;
+}
+
+document.addEventListener('video:download', (e) => openDialog(e.detail.id, document.activeElement));
+
+dialogRoot.addEventListener('click', (e) => {
+  const el = e.target.closest('[data-action]');
+  if (!el || !dl) return;
+  if (el.dataset.action === 'close-dialog') {
+    if (el.classList.contains('modal-backdrop') && e.target !== el) return; // clique dentro do popup
+    closeDialog();
+  } else if (el.dataset.action === 'confirm-download') {
+    const target = buildDownloadTarget({ id: dl.id, list: watchList });
+    savePrefs(window.localStorage, dl.choice);
+    if (target) window.open(target.url, '_blank', 'noopener,noreferrer');
+    closeDialog();
+  }
+});
+
+dialogRoot.addEventListener('change', (e) => {
+  if (!dl) return;
+  const t = e.target;
+  if (t.name === 'format') dl.choice = normalizeChoice({ format: t.value });
+  else if (t.name === 'quality') dl.choice = normalizeChoice({ ...dl.choice, quality: t.value });
+  else return;
+  drawDialog();
+  dialogRoot.querySelector(t.name === 'format' ? `input[value="${dl.choice.format}"]` : '#dl-quality')?.focus();
+});
+
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeDialog(); });
