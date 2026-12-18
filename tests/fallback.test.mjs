@@ -2,8 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-const { parseInnertube, innertubeSearch } = await import('../functions/ytsearch.js');
-const { handle } = await import('../functions/handler.js');
+const { parseInnertube, innertubeSearch } = await import('../worker/ytsearch.js');
+const { handle } = await import('../worker/handler.js');
 const { searchVideos, isQuotaError } = await import('../site/js/search.js');
 const SAMPLE = JSON.parse(readFileSync('tests/fixtures/innertube-sample.json', 'utf8'));
 

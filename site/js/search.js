@@ -38,9 +38,31 @@ async function fallbackSearch(q, fetchImpl, fallbackUrl) {
   return (await res.json()).items ?? [];
 }
 
-export async function searchVideos(query, { key, maxResults, fetchImpl = fetch, fallbackUrl = YT_FALLBACK_URL } = {}) {
+// Cache de buscas (24h por padrao) para poupar a cota diaria. `storage` = localStorage ou similar.
+export function createCache(storage, { ttlMs = 24 * 60 * 60 * 1000, now = Date.now } = {}) {
+  const k = (q) => `ytsearch:${q.trim().toLowerCase()}`;
+  return {
+    get(q) {
+      try {
+        const e = JSON.parse(storage.getItem(k(q)));
+        return e && now() - e.t < ttlMs ? e.v : null;
+      } catch { return null; }
+    },
+    set(q, v) { try { storage.setItem(k(q), JSON.stringify({ t: now(), v })); } catch { /* cheio/indisponivel */ } },
+  };
+}
+
+export async function searchVideos(query, opts = {}) {
   const q = (query ?? '').trim();
   if (!q) return [];
+  const hit = opts.cache?.get(q);
+  if (hit) return hit;
+  const results = await doSearch(q, opts);
+  opts.cache?.set(q, results);
+  return results;
+}
+
+async function doSearch(q, { key, maxResults, fetchImpl = fetch, fallbackUrl = YT_FALLBACK_URL } = {}) {
   const res = await fetchImpl(buildSearchUrl(q, key, { maxResults }));
   const json = await res.json();
   if (res.ok) return parseResults(json);

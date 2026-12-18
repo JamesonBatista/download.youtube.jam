@@ -19,11 +19,3 @@ test('workflow faz deploy no Firebase Hosting em producao usando o secret', () =
   assert.match(y, /projectId:\s*yout-download-jam/);
   assert.match(y, /channelId:\s*live/);
 });
-
-test('firebase.json declara a pasta functions e o workflow publica a funcao', () => {
-  const c = JSON.parse(readFileSync('firebase.json', 'utf8'));
-  assert.equal(c.functions.source, 'functions');
-  const y = readFileSync('.github/workflows/pages.yml', 'utf8');
-  assert.match(y, /deploy --only functions/);
-  assert.match(y, /yout-download-jam/);
-});

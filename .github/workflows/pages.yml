@@ -59,22 +59,22 @@ jobs:
           projectId: yout-download-jam
           channelId: live
 
-  deploy-functions:
+  deploy-worker:
     if: github.ref == 'refs/heads/main'
     needs: test
     runs-on: ubuntu-latest
-    # Exige plano Blaze no Firebase; ate ativar, a falha nao derruba o resto.
-    continue-on-error: true
+    # Plano gratuito da Cloudflare. Sem os secrets, o job apenas avisa.
     env:
-      FB_SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+      CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - name: Aviso se os secrets nao existirem
+        if: env.CF_TOKEN == ''
+        run: echo "::warning::Secrets CLOUDFLARE_API_TOKEN/CLOUDFLARE_ACCOUNT_ID ausentes; busca de reserva nao publicada."
+      - uses: cloudflare/wrangler-action@v3
+        if: env.CF_TOKEN != ''
         with:
-          node-version: 22
-      - name: Deploy da funcao de busca de reserva
-        if: env.FB_SA != ''
-        run: |
-          echo "$FB_SA" > "$RUNNER_TEMP/sa.json"
-          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json"
-          npx -y firebase-tools@latest deploy --only functions --project yout-download-jam --non-interactive
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: worker
+          command: deploy
