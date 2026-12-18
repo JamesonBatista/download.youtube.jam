@@ -1,4 +1,5 @@
 import { YT_FALLBACK_URL } from './config.js';
+import { formatDuration, formatViews } from './format.js';
 
 const ENDPOINT = 'https://www.googleapis.com/youtube/v3/search';
 
@@ -62,10 +63,25 @@ export async function searchVideos(query, opts = {}) {
   return results;
 }
 
+// Duracao e visualizacoes: 1 chamada em lote (1 unidade de cota) para todos os videos da pagina.
+async function addDetails(results, { key, fetchImpl }) {
+  if (!results.length) return results;
+  try {
+    const params = new URLSearchParams({ part: 'contentDetails,statistics', id: results.map((r) => r.id).join(','), key });
+    const res = await fetchImpl(`https://www.googleapis.com/youtube/v3/videos?${params}`);
+    if (!res.ok) return results;
+    const byId = new Map(((await res.json())?.items ?? []).map((i) => [i.id, i]));
+    return results.map((r) => {
+      const d = byId.get(r.id);
+      return d ? { ...r, duration: formatDuration(d.contentDetails?.duration), views: formatViews(d.statistics?.viewCount) } : r;
+    });
+  } catch { return results; }
+}
+
 async function doSearch(q, { key, maxResults, fetchImpl = fetch, fallbackUrl = YT_FALLBACK_URL } = {}) {
   const res = await fetchImpl(buildSearchUrl(q, key, { maxResults }));
   const json = await res.json();
-  if (res.ok) return parseResults(json);
+  if (res.ok) return addDetails(parseResults(json), { key, fetchImpl });
   // Cota diaria esgotada: usa a busca de reserva sem o usuario perceber.
   if (isQuotaError(res.status, json) && fallbackUrl) return fallbackSearch(q, fetchImpl, fallbackUrl);
   throw new Error(`YouTube API ${res.status}: ${json?.error?.message ?? 'erro desconhecido'}`);
@@ -75,9 +91,13 @@ async function doSearch(q, { key, maxResults, fetchImpl = fetch, fallbackUrl = Y
 export async function getVideoInfo(id, { key, fetchImpl = fetch } = {}) {
   if (!/^[\w-]{11}$/.test(id ?? '')) return null;
   try {
-    const res = await fetchImpl(`https://www.googleapis.com/youtube/v3/videos?${new URLSearchParams({ part: 'snippet', id, key })}`);
+    const res = await fetchImpl(`https://www.googleapis.com/youtube/v3/videos?${new URLSearchParams({ part: 'snippet,contentDetails,statistics', id, key })}`);
     if (!res.ok) return null;
-    const sn = (await res.json())?.items?.[0]?.snippet;
-    return sn ? { id, title: decode(sn.title), channel: decode(sn.channelTitle) } : null;
+    const item = (await res.json())?.items?.[0];
+    const sn = item?.snippet;
+    return sn ? {
+      id, title: decode(sn.title), channel: decode(sn.channelTitle), publishedAt: sn.publishedAt ?? '',
+      duration: formatDuration(item.contentDetails?.duration), views: formatViews(item.statistics?.viewCount),
+    } : null;
   } catch { return null; }
 }

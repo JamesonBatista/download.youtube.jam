@@ -16,6 +16,8 @@ export function parseInnertube(json) {
       channel: text(v.ownerText) || text(v.longBylineText),
       thumb: v.thumbnail?.thumbnails?.[0]?.url ?? '',
       publishedAt: text(v.publishedTimeText),
+      duration: text(v.lengthText),
+      views: text(v.viewCountText),
     }));
 }
 

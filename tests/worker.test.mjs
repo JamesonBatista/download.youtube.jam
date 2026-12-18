@@ -37,7 +37,7 @@ const okRes = { ok: true, json: async () => ({ items: [{ id: { videoId: 'abcdefg
 
 test('cache: segunda busca igual nao chama a API (poupa cota)', async () => {
   let n = 0;
-  const fetchImpl = async () => { n++; return okRes; };
+  const fetchImpl = async (u) => { if (u.includes('/search?')) n++; return okRes; };
   const cache = createCache(fakeStorage());
   const a = await searchVideos('Rock ', { key: 'K', fetchImpl, cache });
   const b = await searchVideos('rock', { key: 'K', fetchImpl, cache });
@@ -47,7 +47,7 @@ test('cache: segunda busca igual nao chama a API (poupa cota)', async () => {
 
 test('cache: expira apos o TTL e nao guarda erros', async () => {
   let n = 0, now = 1000;
-  const fetchImpl = async () => { n++; return okRes; };
+  const fetchImpl = async (u) => { if (u.includes('/search?')) n++; return okRes; };
   const cache = createCache(fakeStorage(), { ttlMs: 500, now: () => now });
   await searchVideos('x', { key: 'K', fetchImpl, cache });
   now += 600;

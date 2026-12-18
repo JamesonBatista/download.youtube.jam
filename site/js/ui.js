@@ -27,14 +27,20 @@ export function formatPublished(value, now = Date.now()) {
   return plural(Math.floor(d / 365), 'ano', 'anos');
 }
 
+// "1,2 mi de visualizações • há 1 ano"
+export function metaLine(v) {
+  return [v?.views, formatPublished(v?.publishedAt)].filter(Boolean).join(' • ');
+}
+
 export function renderCard(v) {
   if (!v || !ID_RE.test(v.id ?? '')) return '';
   const id = v.id;
   const thumb = safeThumb(v.thumb);
   const img = thumb ? `<img src="${escapeHtml(thumb)}" alt="" loading="lazy">` : '';
-  const meta = formatPublished(v.publishedAt);
+  const meta = metaLine(v);
+  const dur = v.duration ? `<span class="dur">${escapeHtml(v.duration)}</span>` : '';
   return `<article class="card">
-  <a class="thumb" href="#v=${id}" data-action="watch" data-id="${id}" aria-label="Assistir: ${escapeHtml(v.title)}">${img}<span class="play">${ICONS.play}</span></a>
+  <a class="thumb" href="#v=${id}" data-action="watch" data-id="${id}" aria-label="Assistir: ${escapeHtml(v.title)}">${img}${dur}<span class="play">${ICONS.play}</span></a>
   <div class="info">
     <h3 class="title" data-action="watch" data-id="${id}">${escapeHtml(v.title)}</h3>
     <p class="channel">${escapeHtml(v.channel)}</p>

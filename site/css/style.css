@@ -78,3 +78,9 @@ h2.heading{font-size:16px;margin:8px 0 16px;color:var(--mut);font-weight:500}
   main{padding:0 12px 32px}
   #grid{grid-template-columns:minmax(0,1fr)}
 }
+
+.dur{position:absolute;right:6px;bottom:6px;padding:1px 5px;border-radius:4px;background:rgba(0,0,0,.8);color:#fff;font-size:12px;font-weight:500;line-height:1.5}
+.card .meta{margin:0}
+.wmeta{margin:4px 0 0;color:var(--mut);font-size:13px}
+.rel .rt{position:relative}
+.rel .dur{font-size:11px}

@@ -11,7 +11,8 @@ test('parseInnertube extrai so videos no mesmo formato da API oficial', () => {
   const r = parseInnertube(SAMPLE);
   assert.equal(r.length, 2);
   assert.deepEqual(r[0], { id: 'fTKqtvXjkvo', title: 'Top Hits & Mais', channel: 'Revive Music',
-    thumb: 'https://i.ytimg.com/vi/fTKqtvXjkvo/hq720.jpg', publishedAt: 'há 1 ano' });
+    thumb: 'https://i.ytimg.com/vi/fTKqtvXjkvo/hq720.jpg', publishedAt: 'há 1 ano',
+    duration: '2:29:42', views: '69 mil visualizações' });
   assert.equal(r[1].title, 'Parte dois');
   assert.equal(r[1].thumb, 'a');
 });

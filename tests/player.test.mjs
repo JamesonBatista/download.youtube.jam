@@ -66,7 +66,7 @@ test('renderRelated tira o video atual, limita e escapa', () => {
 test('getVideoInfo busca titulo/canal (1 unidade de cota) e tolera falha', async () => {
   let url;
   const ok = async (u) => { url = u; return { ok: true, json: async () => ({ items: [{ id: 'FF6mFTPlKHE', snippet: { title: 'A &amp; B', channelTitle: 'C' } }] }) }; };
-  assert.deepEqual(await getVideoInfo('FF6mFTPlKHE', { key: 'K', fetchImpl: ok }), { id: 'FF6mFTPlKHE', title: 'A & B', channel: 'C' });
+  assert.deepEqual(await getVideoInfo('FF6mFTPlKHE', { key: 'K', fetchImpl: ok }), { id: 'FF6mFTPlKHE', title: 'A & B', channel: 'C', publishedAt: '', duration: '', views: '' });
   assert.match(url, /\/youtube\/v3\/videos\?/);
   assert.match(url, /id=FF6mFTPlKHE/);
   assert.equal(await getVideoInfo('FF6mFTPlKHE', { key: 'K', fetchImpl: async () => ({ ok: false, json: async () => ({}) }) }), null);

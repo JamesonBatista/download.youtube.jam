@@ -1,5 +1,5 @@
 import { ICONS } from './icons.js';
-import { escapeHtml, safeThumb } from './ui.js';
+import { escapeHtml, safeThumb, metaLine, formatPublished } from './ui.js';
 
 const ID_RE = /^[\w-]{11}$/;
 const LIST_RE = /^[\w-]{2,64}$/;
@@ -32,7 +32,7 @@ export function renderWatch(v, list) {
   <div class="player-wrap"><iframe src="${escapeHtml(embedUrl(id, list))}" title="${escapeHtml(v.title || 'Vídeo')}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
   <p class="player-hint">Se o vídeo não carregou ou o YouTube pediu login, o bloqueio vem da sua rede ou do navegador. Use <strong>Assistir no YouTube</strong> abaixo, ou o botão Download.</p>
   <h1 class="wtitle">${escapeHtml(v.title || '')}</h1>
-  <p class="wchannel">${escapeHtml(v.channel || '')}</p>
+  <p class="wchannel">${escapeHtml(v.channel || '')}</p>${(() => { const m = [v.views, formatPublished(v.publishedAt), v.duration].filter(Boolean).join(' • '); return m ? `\n  <p class="wmeta">${escapeHtml(m)}</p>` : ''; })()}
   <div class="wactions">
     <button type="button" class="dl" data-action="download" data-id="${id}" title="Abrir no yout.com para baixar">${ICONS.download}<span>Download</span></button>
     <a class="ext" href="${escapeHtml(watchUrl(id))}" target="_blank" rel="noopener noreferrer">${ICONS.external}<span>Assistir no YouTube</span></a>
@@ -46,7 +46,7 @@ export function renderRelated(list, currentId, max = 12) {
     .slice(0, max)
     .map((v) => {
       const t = safeThumb(v.thumb);
-      return `<a class="rel" href="#v=${v.id}" data-id="${v.id}"><span class="rt">${t ? `<img src="${escapeHtml(t)}" alt="" loading="lazy">` : ''}</span><span class="ri"><span class="rtitle">${escapeHtml(v.title)}</span><span class="rch">${escapeHtml(v.channel)}</span></span></a>`;
+      return `<a class="rel" href="#v=${v.id}" data-id="${v.id}"><span class="rt">${t ? `<img src="${escapeHtml(t)}" alt="" loading="lazy">` : ''}${v.duration ? `<span class="dur">${escapeHtml(v.duration)}</span>` : ''}</span><span class="ri"><span class="rtitle">${escapeHtml(v.title)}</span><span class="rch">${escapeHtml(v.channel)}</span>${metaLine(v) ? `<span class="rch">${escapeHtml(metaLine(v))}</span>` : ''}</span></a>`;
     })
     .join('');
 }
